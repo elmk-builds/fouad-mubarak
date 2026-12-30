@@ -1,0 +1,31 @@
+name: Publish Fouad Mubarak APK
+
+on:
+  workflow_run:
+    workflows: ["Build Fouad Mubarak APK"]
+    types: [completed]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: FouadMubarak-apk
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: out
+
+      - name: Publish APK as a release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -lh out
+          gh release view apk-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create apk-latest --repo "$GITHUB_REPOSITORY" --title "فؤاد مبارك — APK" --notes "أحدث app-debug.apk من البناء التلقائي."
+          gh release upload apk-latest out/app-debug.apk --repo "$GITHUB_REPOSITORY" --clobber
